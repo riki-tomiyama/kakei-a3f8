@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>月々の予算管理（自動計算）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EAF5F1;--surface:#FFFFFF;--ink:#0F312E;--ink-soft:#4C6E6A;
+    --teal:#0EA894;--teal-deep:#0B7D6E;--green-soft:#DBF0EA;
+    --gold:#F6A417;--gold-soft:#FFF3DA;--slate:#3F9BD6;--slate-soft:#DCEEF9;
+    --coral:#EF6B4C;--line:#D5E7E2;--shadow:0 6px 22px rgba(15,49,46,.09);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Noto Sans JP",system-ui,sans-serif;background:var(--bg);color:var(--ink);
+    line-height:1.7;-webkit-font-smoothing:antialiased;padding:0 0 40px}
+  .wrap{max-width:680px;margin:0 auto;padding:0 16px}
+  h1,h2,h3{font-family:"Zen Kaku Gothic New",sans-serif}
+  .yen{font-family:"Roboto Mono",monospace;font-feature-settings:"tnum";letter-spacing:-.01em}
+
+  .hero{background:linear-gradient(135deg,#0EA894 0%,#0B7D6E 100%);color:#fff;
+    border-radius:0 0 26px 26px;padding:26px 24px 28px;box-shadow:var(--shadow)}
+  .hero .kicker{font-size:.74rem;letter-spacing:.2em;font-weight:700;color:#CFF0E4}
+  .cap{margin-top:16px}
+  .cap .lbl{font-size:.84rem;color:#E0F5EE;font-weight:500}
+  .cap .amt{font-family:"Roboto Mono";font-weight:700;font-size:2.8rem;line-height:1.05;color:#fff;margin-top:4px}
+  .cap .amt .u{font-size:1rem;color:#FFE39C;margin-left:3px}
+  .cap .desc{font-size:.82rem;color:#E0F5EE;margin-top:9px}
+  .cap .desc b{color:#FFDD8A;font-weight:700}
+  .hero .takehome{margin-top:16px;padding-top:15px;border-top:1px solid rgba(255,255,255,.22);
+    display:flex;justify-content:space-between;align-items:baseline;font-size:.84rem;color:#E0F5EE}
+  .hero .takehome b{font-family:"Roboto Mono";font-weight:700;color:#fff;font-size:1.05rem}
+
+  section{margin-top:22px}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 10px}
+  .sec-head h2{font-size:1.06rem;font-weight:700}
+  .sec-head .tot{font-family:"Roboto Mono";font-weight:700;font-size:1rem}
+  .card{background:var(--surface);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);border:1px solid var(--line)}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 10px;text-align:center}
+  .stat .k{font-size:.68rem;color:var(--ink-soft);font-weight:500}
+  .stat .v{font-family:"Roboto Mono";font-weight:700;font-size:.98rem;margin-top:3px}
+  .stat.pos .v{color:var(--teal-deep)}
+
+  .flowbar{display:flex;height:28px;border-radius:8px;overflow:hidden;margin-bottom:12px;background:var(--green-soft)}
+  .flowbar span{display:block;transition:width .3s}
+  .legend{display:flex;flex-direction:column;gap:7px}
+  .lg{display:flex;align-items:center;gap:10px;font-size:.85rem}
+  .lg .dot{width:11px;height:11px;border-radius:3px;flex:none}
+  .lg .nm{flex:1}.lg .pc{color:var(--ink-soft);font-size:.74rem;font-family:"Roboto Mono"}
+  .lg .amt{font-family:"Roboto Mono";font-weight:700}
+
+  .itemrow{display:flex;align-items:center;gap:8px;padding:7px 0}
+  .itemrow + .itemrow{border-top:1px solid var(--line)}
+  .nm-in{flex:1;border:none;background:transparent;font:inherit;font-size:.9rem;color:var(--ink);padding:4px 3px;border-radius:6px;min-width:0}
+  .nm-in:focus{outline:none;background:var(--green-soft)}
+  .yform{display:flex;align-items:center;gap:1px}
+  .yform .ym{color:var(--ink-soft);font-family:"Roboto Mono";font-size:.85rem}
+  .amt-in{width:92px;text-align:right;border:none;border-bottom:1.5px solid var(--line);background:transparent;
+    font-family:"Roboto Mono";font-weight:500;font-size:.9rem;color:var(--ink);padding:3px 2px}
+  .amt-in:focus{outline:none;border-bottom-color:var(--teal)}
+  .method{font-size:.66rem;font-weight:700;padding:4px 9px;border-radius:999px;border:none;cursor:pointer;flex:none}
+  .method[data-method="bank"]{background:var(--slate-soft);color:#2E6FA0}
+  .method[data-method="card"]{background:var(--gold-soft);color:#9A6716}
+  .del{border:none;background:transparent;color:#B8C9C4;cursor:pointer;font-size:1.1rem;width:24px;height:24px;border-radius:6px;flex:none;line-height:1}
+  .del:hover{background:#F7E0DA;color:var(--coral)}
+  .addbtn{margin-top:10px;width:100%;border:1px dashed var(--teal);background:var(--green-soft);color:var(--teal-deep);
+    font:inherit;font-weight:700;font-size:.8rem;padding:8px;border-radius:10px;cursor:pointer}
+  .subtot{display:flex;justify-content:flex-end;gap:8px;margin-top:11px;padding-top:10px;border-top:1px dashed var(--line)}
+  .subchip{font-size:.72rem;font-weight:500;padding:3px 10px;border-radius:8px}
+  .subchip .n{font-family:"Roboto Mono";font-weight:700}
+  .sc-bank{background:var(--slate-soft);color:#2E6FA0}.sc-card{background:var(--gold-soft);color:#9A6716}
+
+  .cardland{background:linear-gradient(135deg,#0EA894 0%,#0B7D6E 100%);color:#fff;border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+  .cardland .eq{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .cardland .part{flex:1;min-width:90px}
+  .cardland .part .k{font-size:.72rem;color:#D6F2E9}
+  .cardland .part .v{font-family:"Roboto Mono";font-weight:700;font-size:1rem;margin-top:1px}
+  .cardland .op{font-family:"Roboto Mono";font-size:1.2rem;color:#FFE39C}
+  .cardland .result{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.22);display:flex;align-items:baseline;justify-content:space-between}
+  .cardland .result .k{font-size:.82rem;color:#EAFBF5;font-weight:500}
+  .cardland .result .v{font-family:"Roboto Mono";font-weight:700;font-size:1.5rem;color:#FFDD8A}
+  .zones{display:flex;gap:6px;margin-top:14px;font-size:.66rem;text-align:center}
+  .zone{flex:1;padding:6px 4px;border-radius:8px;font-weight:700;line-height:1.4}
+  .z-ok{background:rgba(255,255,255,.22);color:#fff}
+  .z-warn{background:rgba(246,164,23,.32);color:#FFE9BE}
+  .z-over{background:rgba(239,107,76,.34);color:#FFD9CE}
+
+  .bonusrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;font-size:.9rem}
+  .bonusrow + .bonusrow{border-top:1px solid var(--line)}
+  .bonus-out{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:flex;align-items:baseline;justify-content:space-between}
+  .bonus-out .k{font-size:.84rem;font-weight:500}
+  .bonus-out .v{font-family:"Roboto Mono";font-weight:700;font-size:1.25rem;color:var(--teal-deep)}
+
+  .note{background:var(--green-soft);border-radius:13px;padding:12px 15px;font-size:.82rem;display:flex;gap:10px;align-items:flex-start;margin-top:12px}
+  .note .e{font-size:1.05rem;flex:none}.note b{color:var(--teal-deep)}
+
+  .toolbar{display:flex;gap:10px;margin-top:18px}
+  .btn{border:none;border-radius:12px;padding:12px;font:inherit;font-weight:700;cursor:pointer;font-size:.88rem;flex:1}
+  .btn-reset{background:var(--surface);border:1px solid var(--line);color:var(--ink-soft)}
+  .savestatus{text-align:center;font-size:.74rem;color:var(--teal-deep);margin-top:12px;height:1.1em;opacity:0;transition:opacity .3s}
+  .savestatus.show{opacity:1}
+  .hint{font-size:.72rem;color:var(--ink-soft);text-align:center;margin-top:6px}
+
+  @media print{body{background:#fff}.hero,.card,.stat,.cardland,.note{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="kicker">月々の予算管理</div>
+  <div class="cap">
+    <div class="lbl">クレカ上限の目安</div>
+    <div class="amt yen" id="capAmount">¥0<span class="u">/月</span></div>
+    <div class="desc">カード明細がこれを超えたら <b>使いすぎの合図</b>。</div>
+  </div>
+  <div class="takehome"><span>手取り月収</span><b class="yen" id="takeHomeVal">¥0</b></div>
+</header>
+
+<div class="wrap">
+
+  <section>
+    <div class="stats">
+      <div class="stat"><div class="k">手取り</div><div class="v yen" id="stTake">¥0</div></div>
+      <div class="stat"><div class="k">総支出</div><div class="v yen" id="stSpend">¥0</div></div>
+      <div class="stat pos"><div class="k">余り（貯金）</div><div class="v yen" id="stRemain">¥0</div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>お金の流れ</h2></div>
+    <div class="card">
+      <div class="flowbar">
+        <span id="segFix" style="background:var(--slate);width:0"></span>
+        <span id="segVar" style="background:var(--gold);width:0"></span>
+        <span id="segSave" style="background:var(--teal);width:0"></span>
+      </div>
+      <div class="legend">
+        <div class="lg"><span class="dot" style="background:var(--slate)"></span><span class="nm">固定費</span><span class="pc" id="pcFix">0%</span><span class="amt yen" id="lgFix">¥0</span></div>
+        <div class="lg"><span class="dot" style="background:var(--gold)"></span><span class="nm">変動費</span><span class="pc" id="pcVar">0%</span><span class="amt yen" id="lgVar">¥0</span></div>
+        <div class="lg"><span class="dot" style="background:var(--teal)"></span><span class="nm">余り → 貯金／持ち越し</span><span class="pc" id="pcSave">0%</span><span class="amt yen" id="lgSave">¥0</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>収入</h2><span class="tot yen" id="incomeTotal">¥0</span></div>
+    <div class="card">
+      <div id="incomeList"></div>
+      <button class="addbtn" data-add="income">＋ 収入項目を追加</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>固定費</h2><span class="tot yen" id="fixedTotal">¥0</span></div>
+    <div class="card">
+      <div id="fixedList"></div>
+      <button class="addbtn" data-add="fixed">＋ 固定費を追加</button>
+      <div class="subtot">
+        <span class="subchip sc-bank">銀行 <span class="n yen" id="fixBank">¥0</span></span>
+        <span class="subchip sc-card">クレカ <span class="n yen" id="fixCard">¥0</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>変動費</h2><span class="tot yen" id="variableTotal">¥0</span></div>
+    <div class="card">
+      <div id="variableList"></div>
+      <button class="addbtn" data-add="variable">＋ 変動費を追加</button>
+      <div class="hint">変動費はすべてクレカ払いとして計算します</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>クレカ着地の目安</h2></div>
+    <div class="cardland">
+      <div class="eq">
+        <div class="part"><div class="k">クレカ固定費</div><div class="v yen" id="clCard">¥0</div></div>
+        <div class="op">＋</div>
+        <div class="part"><div class="k">変動費（全額クレカ）</div><div class="v yen" id="clVar">¥0</div></div>
+      </div>
+      <div class="result"><span class="k">＝ 今月のカード明細の目安</span><span class="v yen" id="clCap">¥0</span></div>
+      <div class="zones">
+        <div class="zone z-ok" id="zOk">健全</div>
+        <div class="zone z-warn" id="zWarn">注意</div>
+        <div class="zone z-over" id="zOver">使いすぎ</div>
+      </div>
+    </div>
+    <div class="note"><span class="e">💡</span><span>カードアプリの請求額を、この金額と見比べるだけでOK。固定費ぶんは毎月確定なので、実質<b id="freeSpend">自由に使えるぶん</b>が変動の目安。</span></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>ボーナス（年間・別枠）</h2></div>
+    <div class="card">
+      <div class="bonusrow"><span>ボーナス手取り（年間合計）</span><span class="yform"><span class="ym">¥</span><input class="amt-in" type="number" id="bonusAmount" value="0"></span></div>
+      <div class="bonusrow"><span>うち貯金・投資に回す</span><span class="yform"><span class="ym">¥</span><input class="amt-in" type="number" id="bonusSavings" value="0"></span></div>
+      <div class="bonus-out"><span class="k">年間の貯蓄見込み（月の余り×12＋ボーナス貯金）</span><span class="v yen" id="annualSavings">¥0</span></div>
+    </div>
+    <div class="note"><span class="e">🐷</span><span>月の予算は<b>月給だけ</b>で回す設計。ボーナスは生活費に溶かさず、まるっと貯金・投資・大きな買い物へ。入社後に金額を入力してください。</span></div>
+  </section>
+
+  <div class="toolbar">
+    <button class="btn btn-reset" id="resetBtn">初期値に戻す</button>
+  </div>
+  <div class="savestatus" id="saveStatus">✓ 保存しました</div>
+  <div class="hint">数字を打ち替えると自動で保存されます（Safariで開き、ホーム画面に追加して使ってください）</div>
+
+</div>
+
+<script>
+  var KEY = 'budget_v1';
+  var DEFAULTS = {
+    income: [{name:'基本給', amount:460000},{name:'社会保険・税金', amount:-83000}],
+    fixed: [
+      {name:'家賃', amount:125000, method:'bank'},
+      {name:'MacBook Pro', amount:14116, method:'bank'},
+      {name:'携帯', amount:3380, method:'bank'},
+      {name:'電気・ガス', amount:20000, method:'card'},
+      {name:'とくとくBB', amount:5940, method:'card'},
+      {name:'Netflix', amount:1590, method:'card'},
+      {name:'定期代', amount:14440, method:'card'}
+    ],
+    variable: [{name:'食費・生活費', amount:30000},{name:'自由', amount:50000}],
+    bonus: {amount:0, savings:0}
+  };
+
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+  function load(){ try{ var s=localStorage.getItem(KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); flashSaved(); }catch(e){} }
+  function yen(n){ var neg=n<0; return (neg?'−¥':'¥')+Math.abs(Math.round(n)).toLocaleString('ja-JP'); }
+
+  var state = load() || clone(DEFAULTS);
+  if(!state.bonus) state.bonus={amount:0,savings:0};
+
+  var saveTimer=null;
+  function flashSaved(){
+    var el=document.getElementById('saveStatus'); el.classList.add('show');
+    clearTimeout(saveTimer); saveTimer=setTimeout(function(){ el.classList.remove('show'); },1400);
+  }
+
+  function rowIncome(item,i){
+    return '<div class="itemrow" data-list="income" data-i="'+i+'">'
+      +'<input class="nm-in" value="'+esc(item.name)+'">'
+      +'<span class="yform"><span class="ym">¥</span><input class="amt-in" type="number" value="'+item.amount+'"></span>'
+      +'<button class="del" title="削除">×</button></div>';
+  }
+  function rowFixed(item,i){
+    var m=item.method||'card';
+    return '<div class="itemrow" data-list="fixed" data-i="'+i+'">'
+      +'<input class="nm-in" value="'+esc(item.name)+'">'
+      +'<button class="method" data-method="'+m+'">'+(m==='bank'?'銀行':'クレカ')+'</button>'
+      +'<span class="yform"><span class="ym">¥</span><input class="amt-in" type="number" value="'+item.amount+'"></span>'
+      +'<button class="del" title="削除">×</button></div>';
+  }
+  function rowVariable(item,i){
+    return '<div class="itemrow" data-list="variable" data-i="'+i+'">'
+      +'<input class="nm-in" value="'+esc(item.name)+'">'
+      +'<span class="yform"><span class="ym">¥</span><input class="amt-in" type="number" value="'+item.amount+'"></span>'
+      +'<button class="del" title="削除">×</button></div>';
+  }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function renderLists(){
+    document.getElementById('incomeList').innerHTML = state.income.map(rowIncome).join('');
+    document.getElementById('fixedList').innerHTML = state.fixed.map(rowFixed).join('');
+    document.getElementById('variableList').innerHTML = state.variable.map(rowVariable).join('');
+    document.getElementById('bonusAmount').value = state.bonus.amount;
+    document.getElementById('bonusSavings').value = state.bonus.savings;
+  }
+
+  function sum(arr){ var t=0; for(var i=0;i<arr.length;i++){ t+=(+arr[i].amount||0); } return t; }
+
+  function recalc(){
+    var take=sum(state.income);
+    var fixedTotal=sum(state.fixed);
+    var fixBank=0, fixCard=0;
+    for(var i=0;i<state.fixed.length;i++){ var a=+state.fixed[i].amount||0; if(state.fixed[i].method==='bank') fixBank+=a; else fixCard+=a; }
+    var varTotal=sum(state.variable);
+    var spend=fixedTotal+varTotal;
+    var remain=take-spend;
+    var cap=fixCard+varTotal;
+
+    document.getElementById('capAmount').innerHTML = yen(cap)+'<span class="u">/月</span>';
+    document.getElementById('takeHomeVal').textContent = yen(take);
+    document.getElementById('stTake').textContent = yen(take);
+    document.getElementById('stSpend').textContent = yen(spend);
+    var rEl=document.getElementById('stRemain'); rEl.textContent = yen(remain);
+    rEl.parentElement.classList.toggle('pos', remain>=0);
+    rEl.style.color = remain<0 ? 'var(--coral)' : '';
+
+    document.getElementById('incomeTotal').textContent = yen(take);
+    document.getElementById('fixedTotal').textContent = yen(fixedTotal);
+    document.getElementById('variableTotal').textContent = yen(varTotal);
+    document.getElementById('fixBank').textContent = yen(fixBank);
+    document.getElementById('fixCard').textContent = yen(fixCard);
+
+    var base = take>0?take:1;
+    var wFix=Math.max(0,fixedTotal/base*100), wVar=Math.max(0,varTotal/base*100), wSave=Math.max(0,remain/base*100);
+    document.getElementById('segFix').style.width=wFix+'%';
+    document.getElementById('segVar').style.width=wVar+'%';
+    document.getElementById('segSave').style.width=wSave+'%';
+    document.getElementById('pcFix').textContent=Math.round(wFix)+'%';
+    document.getElementById('pcVar').textContent=Math.round(wVar)+'%';
+    document.getElementById('pcSave').textContent=Math.round(wSave)+'%';
+    document.getElementById('lgFix').textContent=yen(fixedTotal);
+    document.getElementById('lgVar').textContent=yen(varTotal);
+    document.getElementById('lgSave').textContent=yen(remain);
+
+    document.getElementById('clCard').textContent=yen(fixCard);
+    document.getElementById('clVar').textContent=yen(varTotal);
+    document.getElementById('clCap').textContent=yen(cap);
+    document.getElementById('freeSpend').textContent='自由に使えるのは約'+yen(varTotal);
+
+    var capR=Math.round(cap/1000)*1000, warnR=capR+20000;
+    document.getElementById('zOk').innerHTML='〜'+yen(capR)+'<br>健全';
+    document.getElementById('zWarn').innerHTML='〜'+yen(warnR)+'<br>注意';
+    document.getElementById('zOver').innerHTML=yen(warnR)+'〜<br>使いすぎ';
+
+    var annual=remain*12 + (+state.bonus.savings||0);
+    document.getElementById('annualSavings').textContent=yen(annual);
+  }
+
+  function bind(){
+    ['incomeList','fixedList','variableList'].forEach(function(id){
+      var el=document.getElementById(id);
+      el.addEventListener('input', function(e){
+        var row=e.target.closest('.itemrow'); if(!row) return;
+        var list=row.getAttribute('data-list'), i=+row.getAttribute('data-i');
+        if(e.target.classList.contains('nm-in')) state[list][i].name=e.target.value;
+        else if(e.target.classList.contains('amt-in')) state[list][i].amount=parseInt(e.target.value,10)||0;
+        recalc(); save();
+      });
+      el.addEventListener('click', function(e){
+        var row=e.target.closest('.itemrow'); if(!row) return;
+        var list=row.getAttribute('data-list'), i=+row.getAttribute('data-i');
+        if(e.target.classList.contains('del')){
+          state[list].splice(i,1); renderLists(); recalc(); save();
+        } else if(e.target.classList.contains('method')){
+          state.fixed[i].method = state.fixed[i].method==='bank'?'card':'bank';
+          renderLists(); recalc(); save();
+        }
+      });
+    });
+    document.querySelectorAll('[data-add]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var list=btn.getAttribute('data-add');
+        if(list==='fixed') state.fixed.push({name:'新しい項目',amount:0,method:'card'});
+        else state[list].push({name:'新しい項目',amount:0});
+        renderLists(); recalc(); save();
+      });
+    });
+    document.getElementById('bonusAmount').addEventListener('input', function(e){ state.bonus.amount=parseInt(e.target.value,10)||0; recalc(); save(); });
+    document.getElementById('bonusSavings').addEventListener('input', function(e){ state.bonus.savings=parseInt(e.target.value,10)||0; recalc(); save(); });
+    document.getElementById('resetBtn').addEventListener('click', function(){
+      if(confirm('入力した数字を消して、最初の状態に戻しますか？')){ state=clone(DEFAULTS); renderLists(); recalc(); save(); }
+    });
+  }
+
+  renderLists(); bind(); recalc();
+</script>
+</body>
+</html>
