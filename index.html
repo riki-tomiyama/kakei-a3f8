@@ -164,6 +164,7 @@
         <span class="subchip sc-bank">銀行 <span class="n yen" id="fixBank">¥0</span></span>
         <span class="subchip sc-card">クレカ <span class="n yen" id="fixCard">¥0</span></span>
       </div>
+      <div class="hint" style="text-align:left">「（会社支給）」は交通費など会社負担ぶん。クレカ明細には乗るが実質プラマイゼロ（貯金への影響はなし）。</div>
     </div>
   </section>
 
@@ -204,6 +205,16 @@
     <div class="note"><span class="e">🐷</span><span>月の予算は<b>月給だけ</b>で回す設計。ボーナスは生活費に溶かさず、まるっと貯金・投資・大きな買い物へ。入社後に金額を入力してください。</span></div>
   </section>
 
+  <section>
+    <div class="sec-head"><h2>転職後の見込みメモ</h2></div>
+    <div class="card">
+      <div style="font-weight:700;font-size:.9rem;margin-bottom:8px">転職先：年収650万（ボーナス込み・見込み）</div>
+      <div class="bonusrow" style="display:block"><b>月給ベース（額面）</b><br>ボーナスを年4ヶ月ぶんと仮定 → 650万 ÷ 16ヶ月 ≒ <span class="yen">月40.6万</span>（額面）→ 手取り <span class="yen">約32〜33万</span></div>
+      <div class="bonusrow" style="display:block"><b>ボーナス</b><br>額面で1回 約80万 × 年2回 ＝ <span class="yen">年160万</span> → 手取りで <span class="yen">年110〜120万</span>（2回合計）</div>
+      <div class="note" style="margin-top:12px"><span class="e">📝</span><span>あくまで概算。<b>正式な提示（月給○万・賞与○ヶ月）が出たら差し替える</b>。手取りは自治体・保険料率で数万円前後します。</span></div>
+    </div>
+  </section>
+
   <div class="toolbar">
     <button class="btn btn-reset" id="resetBtn">初期値に戻す</button>
   </div>
@@ -215,7 +226,7 @@
 <script>
   var KEY = 'budget_v1';
   var DEFAULTS = {
-    income: [{name:'基本給', amount:460000},{name:'社会保険・税金', amount:-83000}],
+    income: [{name:'手取り（転職後・見込み）', amount:320000}],
     fixed: [
       {name:'家賃', amount:125000, method:'bank'},
       {name:'MacBook Pro', amount:14116, method:'bank'},
@@ -223,10 +234,10 @@
       {name:'電気・ガス', amount:20000, method:'card'},
       {name:'とくとくBB', amount:5940, method:'card'},
       {name:'Netflix', amount:1590, method:'card'},
-      {name:'定期代', amount:14440, method:'card'}
+      {name:'定期代（会社支給）', amount:14440, method:'card'}
     ],
-    variable: [{name:'食費・生活費', amount:30000},{name:'自由', amount:50000}],
-    bonus: {amount:0, savings:0}
+    variable: [{name:'食費・生活費', amount:30000},{name:'自由', amount:70000}],
+    bonus: {amount:1100000, savings:0}
   };
 
   function clone(o){ return JSON.parse(JSON.stringify(o)); }
